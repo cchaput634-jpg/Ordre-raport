@@ -1,0 +1,8 @@
+name = "ordre-raport"
+compatibility_date = "2026-12-13"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ordre-rapport-db"
+database_id = "6f7463f7-8b80-4162-bb9f-34bb2c11fc4d"

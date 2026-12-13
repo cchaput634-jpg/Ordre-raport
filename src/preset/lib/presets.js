@@ -80,25 +80,51 @@ function normalizePresetRecord(r) {
   }
 }
 
+async function apiJson(path, options = {}) {
+  const res = await fetch(path, {
+    headers: { 'content-type': 'application/json', ...(options.headers || {}) },
+    ...options,
+  })
+  const ct = res.headers.get('content-type') || ''
+  if (!ct.includes('application/json')) {
+    throw new Error('API_UNAVAILABLE')
+  }
+  const data = await res.json()
+  if (!res.ok) {
+    throw new Error(data?.error || `HTTP ${res.status}`)
+  }
+  return data
+}
+
 export async function listPresets() {
   try {
-    const rows = await dbGetAll('presets')
-    return rows
-      .map(normalizePresetRecord)
-      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    const rows = await apiJson('/api/presets')
+    return rows.map(normalizePresetRecord)
   } catch (e) {
-    console.error('listPresets', e)
-    return []
+    if (e.message !== 'API_UNAVAILABLE') console.error('listPresets', e)
+    try {
+      const rows = await dbGetAll('presets')
+      return rows
+        .map(normalizePresetRecord)
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    } catch {
+      return []
+    }
   }
 }
 
 export async function getPreset(id) {
   try {
-    const row = await dbGet('presets', id)
+    const row = await apiJson(`/api/presets/${encodeURIComponent(id)}`)
     return normalizePresetRecord(row)
   } catch (e) {
-    console.error('getPreset', e)
-    return null
+    if (e.message !== 'API_UNAVAILABLE') console.error('getPreset', e)
+    try {
+      const row = await dbGet('presets', id)
+      return normalizePresetRecord(row)
+    } catch {
+      return null
+    }
   }
 }
 
@@ -112,21 +138,38 @@ export async function savePreset(preset) {
     createdAt: preset.createdAt || Date.now(),
     updatedAt: Date.now(),
   }
-  await dbPut('presets', record)
-  return record
+  try {
+    return await apiJson('/api/presets', {
+      method: 'POST',
+      body: JSON.stringify(record),
+    })
+  } catch (e) {
+    if (e.message !== 'API_UNAVAILABLE') console.error('savePreset', e)
+    await dbPut('presets', record)
+    return record
+  }
 }
 
 export async function deletePreset(id) {
-  await dbDelete('presets', id)
+  try {
+    await apiJson(`/api/presets/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  } catch (e) {
+    if (e.message !== 'API_UNAVAILABLE') console.error('deletePreset', e)
+    await dbDelete('presets', id)
+  }
 }
 
 export async function listInstances() {
   try {
-    const rows = await dbGetAll('instances')
-    return rows.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    return await apiJson('/api/instances')
   } catch (e) {
-    console.error('listInstances', e)
-    return []
+    if (e.message !== 'API_UNAVAILABLE') console.error('listInstances', e)
+    try {
+      const rows = await dbGetAll('instances')
+      return rows.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    } catch {
+      return []
+    }
   }
 }
 
@@ -136,12 +179,25 @@ export async function saveInstance(instance) {
     values: instance.values || {},
     updatedAt: Date.now(),
   }
-  await dbPut('instances', record)
-  return record
+  try {
+    return await apiJson('/api/instances', {
+      method: 'POST',
+      body: JSON.stringify(record),
+    })
+  } catch (e) {
+    if (e.message !== 'API_UNAVAILABLE') console.error('saveInstance', e)
+    await dbPut('instances', record)
+    return record
+  }
 }
 
 export async function deleteInstance(id) {
-  await dbDelete('instances', id)
+  try {
+    await apiJson(`/api/instances/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  } catch (e) {
+    if (e.message !== 'API_UNAVAILABLE') console.error('deleteInstance', e)
+    await dbDelete('instances', id)
+  }
 }
 
 export function exportJSON(obj, filename) {
