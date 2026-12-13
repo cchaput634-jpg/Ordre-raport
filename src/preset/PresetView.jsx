@@ -186,7 +186,52 @@ export default function PresetView() {
     setValues({ ...values, [elId]: newVal })
   }
 
+  const hasIncidentTemplate = useMemo(() => {
+    if (pages.length < 2) return false
+    const p2 = pages.find((p, i) => i >= 1 && !p.continuationOf)
+    if (!p2) return false
+    return (p2.elements || []).some(
+      (el) => el.kind === 'zone' && /incident/i.test(el.label || ''),
+    )
+  }, [pages])
+
   const handleAddPage = () => {
+    // In Fill mode on an incident-based preset, "+ Nouvel incident" clones
+    // the incident template (Page 2) with fresh IDs and auto-numbers it.
+    if (view === 'fill' && hasIncidentTemplate) {
+      const templatePage =
+        pages.find((p, i) => i >= 1 && !p.continuationOf) || pages[pages.length - 1]
+      const cloned = clonePageWithFreshIds(templatePage)
+      delete cloned.continuationOf
+      delete cloned.contZoneId
+      cloned.elements = cloned.elements.map((el) => {
+        const { _origH: _h, _movedFromPage: _m, ...clean } = el
+        return clean
+      })
+
+      const existingIncidents = pages.filter((p, i) => i >= 1 && !p.continuationOf).length
+      const nextNum = existingIncidents + 1
+      const numZone = cloned.elements.find(
+        (el) =>
+          el.kind === 'zone' &&
+          /num[ée]ro\s+d['’]incident/i.test(el.label || ''),
+      )
+
+      const nextPages = [...pages, cloned]
+      const nextIdx = nextPages.length - 1
+      setDoc({ ...doc, pages: nextPages })
+      if (numZone) {
+        setValues((cur) => ({ ...cur, [numZone.id]: `Incident n°${nextNum}` }))
+      }
+      setPageIndex(nextIdx)
+      setSelectedId(null)
+      setDirty(true)
+      setTimeout(() => {
+        pageWrapRefs.current[nextIdx]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 50)
+      return
+    }
+
     const np = emptyPage(currentPage.background ?? DEFAULT_BG)
     const nextPages = [...pages, np]
     const nextIdx = nextPages.length - 1
@@ -289,7 +334,19 @@ export default function PresetView() {
     cloned.pages = normalizePages(cloned, DEFAULT_BG)
     setDoc(cloned)
     setPageIndex(0)
-    setValues({})
+    const initialValues = {}
+    if (cloned.pages.length >= 2) {
+      const p2 = cloned.pages[1]
+      const firstIncidentNum = (p2.elements || []).find(
+        (el) =>
+          el.kind === 'zone' &&
+          /num[ée]ro\s+d['’]incident/i.test(el.label || ''),
+      )
+      if (firstIncidentNum) {
+        initialValues[firstIncidentNum.id] = 'Incident n°1'
+      }
+    }
+    setValues(initialValues)
     setInstanceName('')
     setCurrentInstanceId(null)
     setZoom(DEFAULT_ZOOM)
@@ -636,7 +693,9 @@ export default function PresetView() {
             </div>
             <div className="page-actions">
               <button type="button" className="page-btn primary" onClick={handleAddPage}>
-                + Page vierge
+                {view === 'fill' && hasIncidentTemplate
+                  ? '+ Nouvel incident'
+                  : '+ Page vierge'}
               </button>
             </div>
           </div>

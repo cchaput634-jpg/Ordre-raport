@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { FONTS } from '../lib/constants.js'
 import { SECTIONS } from '../../data/articles.js'
+import { expandQuery } from '../../data/synonyms.js'
 import { normalize } from '../../utils/normalize.js'
 import {
   SIGNATURE_FONTS,
@@ -21,14 +22,20 @@ const ALL_ARTICLES = SECTIONS.flatMap((sec) =>
   })),
 )
 
-function ChargesPicker({ text, onAppend }) {
+function ChargesPicker({ text, onToggle }) {
   const [open, setOpen] = useState(true)
   const [query, setQuery] = useState('')
 
   const filtered = useMemo(() => {
-    const q = normalize(query.trim())
-    if (!q) return ALL_ARTICLES
-    return ALL_ARTICLES.filter((a) => a.searchKey.includes(q))
+    const trimmed = query.trim()
+    if (!trimmed) return ALL_ARTICLES
+    const terms = expandQuery(trimmed)
+    return ALL_ARTICLES.filter((a) => {
+      for (const t of terms) {
+        if (t && a.searchKey.includes(t)) return true
+      }
+      return false
+    })
   }, [query])
 
   return (
@@ -49,24 +56,29 @@ function ChargesPicker({ text, onAppend }) {
             className="charges-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filtrer par code (ex. D01, P03) ou mot-clé…"
+            placeholder="Rechercher par code (L02, B05…) ou mot-clé / synonyme…"
           />
           <div className="charges-list">
             {filtered.length === 0 ? (
               <div className="charges-empty">Aucun article trouvé.</div>
             ) : (
               filtered.map((a) => {
-                const line = `- ${a.code} : ${a.titre}`
-                const already = text.includes(a.code)
+                const amendeStr =
+                  a.amende != null ? ` (${a.amende.toLocaleString('fr-FR')} £)` : ''
+                const line = `- ${a.code} : ${a.titre}${amendeStr}`
+                const already = new RegExp(`(^|\\n)\\s*-\\s*${a.code}\\b`).test(text)
                 return (
                   <button
                     key={a.code}
                     type="button"
                     className={`charges-item ${already ? 'on' : ''}`}
-                    onClick={() => onAppend(line)}
+                    onClick={() => onToggle(a.code, line)}
                     title={`${a.sectionTitle} — ${a.description || ''}`}
                   >
-                    <strong>{a.code}</strong> — {a.titre}
+                    <strong>{already ? '✓ ' : '+ '}{a.code}</strong> — {a.titre}
+                    {a.amende != null ? (
+                      <span style={{ opacity: 0.75 }}> · {a.amende.toLocaleString('fr-FR')} £</span>
+                    ) : null}
                   </button>
                 )
               })
@@ -208,17 +220,26 @@ export default function FillSidebar({
             const isChargesZone =
               normLabel.includes('accusation') ||
               normLabel.includes('chef') ||
-              normLabel.includes('infraction')
+              normLabel.includes('infraction') ||
+              normLabel.includes('loi')
 
             const setText = (newText) => {
               const font = valueFont(current)
               onFill(z.id, font ? { text: newText, font } : newText)
             }
 
-            const appendChargeLine = (line) => {
-              const trimmed = text.trimEnd()
-              const next = trimmed ? `${trimmed}\n${line}` : line
-              setText(next)
+            const toggleChargeLine = (code, line) => {
+              const lines = text ? text.split('\n') : []
+              const idx = lines.findIndex((l) =>
+                new RegExp(`^\\s*-\\s*${code}\\b`).test(l),
+              )
+              if (idx >= 0) {
+                lines.splice(idx, 1)
+                setText(lines.join('\n').trim())
+              } else {
+                const trimmed = text.trimEnd()
+                setText(trimmed ? `${trimmed}\n${line}` : line)
+              }
             }
 
             const setFont = (newFont) => {
@@ -298,7 +319,7 @@ export default function FillSidebar({
                       onChange={(e) => setText(e.target.value)}
                     />
                     {isChargesZone ? (
-                      <ChargesPicker text={text} onAppend={appendChargeLine} />
+                      <ChargesPicker text={text} onToggle={toggleChargeLine} />
                     ) : null}
                     {isSignature ? (
                       <SignatureFontPicker currentFont={currentFont} onPick={setFont} />

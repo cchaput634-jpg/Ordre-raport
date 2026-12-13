@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 40" width="500" height="40">
+  <defs>
+    <linearGradient id="sepGold" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#9c791e" stop-opacity="0" />
+      <stop offset="20%" stop-color="#9c791e" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#1d4486" stop-opacity="1" />
+      <stop offset="80%" stop-color="#9c791e" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#9c791e" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <line x1="16" y1="20" x2="226" y2="20" stroke="url(#sepGold)" stroke-width="1.6" />
+  <line x1="274" y1="20" x2="484" y2="20" stroke="url(#sepGold)" stroke-width="1.6" />
+  <line x1="90" y1="24" x2="220" y2="24" stroke="#9c791e" stroke-opacity="0.45" stroke-width="0.9" />
+  <line x1="280" y1="24" x2="410" y2="24" stroke="#9c791e" stroke-opacity="0.45" stroke-width="0.9" />
+  <polygon points="250,8 262,20 250,32 238,20" fill="#1d4486" stroke="#b89028" stroke-width="1.6" />
+  <polygon points="250,14 256,20 250,26 244,20" fill="#d4af37" />
+  <circle cx="228" cy="20" r="2.2" fill="#9c791e" />
+  <circle cx="272" cy="20" r="2.2" fill="#9c791e" />
+</svg>
