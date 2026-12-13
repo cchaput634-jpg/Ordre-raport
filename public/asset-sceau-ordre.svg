@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5df96" />
+      <stop offset="45%" stop-color="#d4af37" />
+      <stop offset="100%" stop-color="#9a741b" />
+    </linearGradient>
+    <linearGradient id="blueGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#193b75" />
+      <stop offset="55%" stop-color="#0d234a" />
+      <stop offset="100%" stop-color="#07142d" />
+    </linearGradient>
+  </defs>
+  <!-- Outer ceremonial shield -->
+  <path d="M100 10 L178 40 L178 112 C178 162 142 194 100 210 C58 194 22 162 22 112 L22 40 Z"
+        fill="url(#blueGrad)" stroke="url(#goldGrad)" stroke-width="5" />
+  <!-- Inner filigree border -->
+  <path d="M100 22 L166 47 L166 110 C166 153 136 181 100 196 C64 181 34 153 34 110 L34 47 Z"
+        fill="none" stroke="url(#goldGrad)" stroke-width="1.8" stroke-opacity="0.75" />
+  <!-- Heraldic compass / starburst -->
+  <g fill="url(#goldGrad)">
+    <!-- Vertical sword/pillar -->
+    <polygon points="100,44 106,105 100,172 94,105" />
+    <!-- Horizontal crossguard -->
+    <polygon points="62,102 100,96 138,102 100,108" />
+    <!-- Diagonal rays -->
+    <polygon points="72,72 98,96 100,102 94,100" opacity="0.8" />
+    <polygon points="128,72 106,100 100,102 102,96" opacity="0.8" />
+    <polygon points="72,132 94,104 100,102 98,108" opacity="0.8" />
+    <polygon points="128,132 102,108 100,102 106,104" opacity="0.8" />
+    <!-- Center medallion -->
+    <circle cx="100" cy="102" r="14" fill="#0d234a" stroke="url(#goldGrad)" stroke-width="3" />
+    <polygon points="100,92 107,102 100,112 93,102" fill="url(#goldGrad)" />
+  </g>
+  <!-- Top crown chevrons -->
+  <path d="M84 36 L100 27 L116 36" fill="none" stroke="url(#goldGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
